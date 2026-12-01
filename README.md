@@ -68,6 +68,16 @@ cmake --build build --config Release
 
 Чтобы собрать только сервер и клиент без установки Python, добавьте `-DBUILD_TESTING=OFF` к первой команде. Чтобы снова включить тесты, задайте `-DBUILD_TESTING=ON`.
 
+### Упаковка сборки MinGW-w64
+
+Когда `server.exe` и `client.exe` собраны в `build-local` с помощью MinGW-w64 UCRT64, выполните из корня проекта
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\package.ps1
+```
+
+Скрипт создаст или обновит `Redis-Lite-Windows-x64.zip`, включив обе программы, три DLL из `C:\msys64\ucrt64\bin` и инструкцию из `docs\README.txt`. Если MinGW установлен в другом месте, укажите путь к его каталогу `bin` через параметр `-MinGWBin`.
+
 ## Проверка
 
 Остановите запущенный вручную сервер, чтобы освободить порт 6379. Из корня репозитория выполните
