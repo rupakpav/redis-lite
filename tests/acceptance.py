@@ -41,6 +41,8 @@ def protocol_and_transactions():
         exchange(sock, replies, [
             (b"GET score", b"NOT_FOUND"), (b"DEL score", b"DELETED 0"),
             (b"  SET  score   10  \r", b"OK"), (b"GET Score", b"NOT_FOUND"),
+            (b"SET Score 20", b"OK"),
+            (b"GET score", b"VALUE 10"), (b"GET Score", b"VALUE 20"),
             (b"COMMIT", b"ERROR NO_TRANSACTION"), (b"BEGIN", b"OK"),
             (b"BEGIN", b"ERROR TRANSACTION_ACTIVE"), (b"DEL score", b"DELETED 1"),
             (b"GET score", b"NOT_FOUND"), (b"SET score 20", b"OK"),
