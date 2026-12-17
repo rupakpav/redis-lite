@@ -36,6 +36,20 @@ def exchange(sock, replies, pairs):
             raise AssertionError(f"{request[:80]!r}: expected {expected!r}, got {actual!r}")
 
 
+def size_and_transactions():
+    with session() as (sock, replies):
+        exchange(sock, replies, [
+            (b"SIZE", b"SIZE 0"), (b"SIZE extra", b"ERROR INVALID_ARGUMENTS"),
+            (b"SET a 1", b"OK"), (b"SET a 2", b"OK"), (b"SIZE", b"SIZE 1"),
+            (b"BEGIN", b"OK"), (b"SET b 3", b"OK"), (b"SIZE", b"SIZE 2"),
+            (b"DEL a", b"DELETED 1"), (b"SIZE", b"SIZE 1"),
+            (b"ROLLBACK", b"OK"), (b"SIZE", b"SIZE 1"), (b"EXISTS a", b"EXISTS 1"),
+            (b"BEGIN", b"OK"), (b"SET b 3", b"OK"), (b"COMMIT", b"OK"),
+            (b"SIZE", b"SIZE 2"), (b"DEL a", b"DELETED 1"),
+            (b"DEL b", b"DELETED 1"), (b"SIZE", b"SIZE 0"),
+        ])
+
+
 def protocol_and_transactions():
     with session() as (sock, replies):
         exchange(sock, replies, [
@@ -116,7 +130,7 @@ def capacity_and_series():
         exchange(sock, replies, [(b"GET score", b"NOT_FOUND")])
         exchange(sock, replies, [(f"SET k{i} x".encode(), b"OK") for i in range(1000)])
         exchange(sock, replies, [
-            (b"SET extra x", b"ERROR LIMIT_EXCEEDED"), (b"SET k999 y", b"OK"),
+            (b"SIZE", b"SIZE 1000"), (b"SET extra x", b"ERROR LIMIT_EXCEEDED"), (b"SET k999 y", b"OK"),
             (b"BEGIN", b"OK"), (b"SET extra y", b"ERROR LIMIT_EXCEEDED"),
             (b"SET k0 copy", b"OK"), (b"DEL k999", b"DELETED 1"), (b"SET extra y", b"OK"),
             (b"COMMIT", b"OK"), (b"GET k999", b"NOT_FOUND"), (b"GET extra", b"VALUE y"),
@@ -144,6 +158,7 @@ def console_client(executable):
 if __name__ == "__main__":
     server, client = sys.argv[1:]
     with running_server(server):
+        size_and_transactions()
         protocol_and_transactions()
         framing_and_limits()
         sequential_clients()

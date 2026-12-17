@@ -9,6 +9,7 @@ public:
     const std::string* get(const std::string& key) const;
     bool set(const std::string& key, const std::string& value);
     bool del(const std::string& key);
+    std::size_t size() const { return data.size(); }
     Store snapshot() const { return *this; }
     void replaceBySwap(Store& other) { data.swap(other.data); }
 
