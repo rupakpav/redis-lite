@@ -39,13 +39,16 @@ def exchange(sock, replies, pairs):
 def protocol_and_transactions():
     with session() as (sock, replies):
         exchange(sock, replies, [
+            (b"EXISTS score", b"EXISTS 0"), (b"EXISTS", b"ERROR INVALID_ARGUMENTS"),
             (b"GET score", b"NOT_FOUND"), (b"DEL score", b"DELETED 0"),
             (b"  SET  score   10  \r", b"OK"), (b"GET Score", b"NOT_FOUND"),
-            (b"SET Score 20", b"OK"),
+            (b"SET Score 20", b"OK"), (b"EXISTS Score", b"EXISTS 1"),
+            (b"EXISTS SCORE", b"EXISTS 0"),
             (b"GET score", b"VALUE 10"), (b"GET Score", b"VALUE 20"),
             (b"COMMIT", b"ERROR NO_TRANSACTION"), (b"BEGIN", b"OK"),
             (b"BEGIN", b"ERROR TRANSACTION_ACTIVE"), (b"DEL score", b"DELETED 1"),
-            (b"GET score", b"NOT_FOUND"), (b"SET score 20", b"OK"),
+            (b"GET score", b"NOT_FOUND"), (b"EXISTS score", b"EXISTS 0"),
+            (b"SET score 20", b"OK"),
             (b"SET score 20 extra", b"ERROR INVALID_ARGUMENTS"),
             (b"SET score", b"ERROR INVALID_ARGUMENTS"), (b"", b"ERROR INVALID_ARGUMENTS"),
             (b"   ", b"ERROR INVALID_ARGUMENTS"), (b"get score", b"ERROR UNKNOWN_COMMAND"),
