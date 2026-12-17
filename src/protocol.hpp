@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-enum class Operation { Get, Set, Del, Begin, Commit, Error };
+enum class Operation { Get, Set, Del, Begin, Commit, Rollback, Error };
 
 struct Command {
     Operation operation;

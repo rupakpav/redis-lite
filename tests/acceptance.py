@@ -49,7 +49,7 @@ def protocol_and_transactions():
             (b"SET score 20 extra", b"ERROR INVALID_ARGUMENTS"),
             (b"SET score", b"ERROR INVALID_ARGUMENTS"), (b"", b"ERROR INVALID_ARGUMENTS"),
             (b"   ", b"ERROR INVALID_ARGUMENTS"), (b"get score", b"ERROR UNKNOWN_COMMAND"),
-            (b"ROLLBACK", b"ERROR UNKNOWN_COMMAND"), (b"GET a\tb", b"ERROR INVALID_ARGUMENTS"),
+            (b"ROLLBACK extra", b"ERROR INVALID_ARGUMENTS"), (b"GET a\tb", b"ERROR INVALID_ARGUMENTS"),
             (b"SET score x\x7f", b"ERROR INVALID_ARGUMENTS"),
             (b"SET score x\x00", b"ERROR INVALID_ARGUMENTS"),
             (b"SET score \xff", b"ERROR INVALID_ARGUMENTS"),

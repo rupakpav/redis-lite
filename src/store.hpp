@@ -20,6 +20,7 @@ class Transaction {
 public:
     bool begin(const Store& store);
     bool commit(Store& store);
+    bool rollback();
     void discard() { working.reset(); }
     Store& view(Store& store) { return working ? *working : store; }
 

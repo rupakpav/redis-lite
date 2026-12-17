@@ -31,6 +31,8 @@ std::string Server::handleLine(const std::string& line) {
         return transaction.begin(store) ? "OK" : "ERROR TRANSACTION_ACTIVE";
     case Operation::Commit:
         return transaction.commit(store) ? "OK" : "ERROR NO_TRANSACTION";
+    case Operation::Rollback:
+        return transaction.rollback() ? "OK" : "ERROR NO_TRANSACTION";
     case Operation::Error:
         return command.error;
     }

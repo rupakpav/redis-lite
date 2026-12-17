@@ -33,3 +33,11 @@ bool Transaction::commit(Store& store) {
     discard();
     return true;
 }
+
+bool Transaction::rollback(){
+    if (!working){
+        return false;
+    }
+    discard();
+    return true;
+}

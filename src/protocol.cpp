@@ -34,7 +34,7 @@ Command Protocol::parse(std::string_view line) const {
     };
     static constexpr Spec commands[] = {
         {"GET", Operation::Get, 2}, {"SET", Operation::Set, 3}, {"DEL", Operation::Del, 2},
-        {"BEGIN", Operation::Begin, 1}, {"COMMIT", Operation::Commit, 1}
+        {"BEGIN", Operation::Begin, 1}, {"COMMIT", Operation::Commit, 1}, {"ROLLBACK", Operation::Rollback, 1}
     };
     for (const auto& spec : commands) {
         if (words[0] == spec.name) {
