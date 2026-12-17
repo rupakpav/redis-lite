@@ -41,9 +41,24 @@ int runClient(SOCKET connection) {
     if (consoleOutput) {
         SetConsoleOutputCP(CP_UTF8);
     }
+    DWORD outputMode = 0;
+    const bool interactive = console && consoleOutput;
+    const HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
+    const bool colors = interactive && GetConsoleMode(output, &outputMode)
+        && SetConsoleMode(output, outputMode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+    if (interactive) {
+        std::cout << "Redis Lite | Connected to 127.0.0.1:6379\n"
+                     "Enter a command, or press Ctrl+Z then Enter to exit.\n";
+    }
     int result = 0;
     std::string line;
-    while (readLine(console, line)) {
+    for (;;) {
+        if (interactive) {
+            std::cout << (colors ? "\x1b[36mredis> \x1b[0m" : "redis> ") << std::flush;
+        }
+        if (!readLine(console, line)) {
+            break;
+        }
         line.push_back('\n');
         if (!sendAll(connection, line)) {
             result = socketError("send");
@@ -63,7 +78,13 @@ int runClient(SOCKET connection) {
             result = 1;
             break;
         }
-        std::cout << response << std::flush;
+        if (colors) {
+            const char* color = response.rfind("ERROR ", 0) == 0 ? "\x1b[31m"
+                : response == "NOT_FOUND\n" ? "\x1b[33m" : "\x1b[32m";
+            std::cout << color << response << "\x1b[0m" << std::flush;
+        } else {
+            std::cout << response << std::flush;
+        }
         if (response == "ERROR LINE_TOO_LONG\n") {
             break;
         }
