@@ -33,7 +33,7 @@ Command Protocol::parse(std::string_view line) const {
         std::size_t words;
     };
     static constexpr Spec commands[] = {
-        {"GET", Operation::Get, 2}, {"SET", Operation::Set, 3}, {"DEL", Operation::Del, 2},
+        {"GET", Operation::Get, 2}, {"SET", Operation::Set, 3}, {"DEL", Operation::Del, 2}, {"EXISTS", Operation::Exists, 2},
         {"BEGIN", Operation::Begin, 1}, {"COMMIT", Operation::Commit, 1}, {"ROLLBACK", Operation::Rollback, 1}
     };
     for (const auto& spec : commands) {
