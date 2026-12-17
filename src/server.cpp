@@ -25,6 +25,8 @@ std::string Server::handleLine(const std::string& line) {
         return protocol.formatValue(current.get(command.key));
     case Operation::Set:
         return current.set(command.key, command.value) ? "OK" : "ERROR LIMIT_EXCEEDED";
+    case Operation::Size:
+        return "SIZE " + std::to_string(current.size());
     case Operation::Exists:
         return current.get(command.key) ? "EXISTS 1" : "EXISTS 0";
     case Operation::Del:
