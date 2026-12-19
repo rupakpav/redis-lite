@@ -1,4 +1,4 @@
-"""Run the acceptance scenarios against the two built Windows executables."""
+"""Run the acceptance scenarios against the built server and client."""
 
 from contextlib import contextmanager
 import socket
@@ -78,7 +78,8 @@ def protocol_and_transactions():
     with session() as (sock, replies):
         exchange(sock, replies, [(b"GET score", b"VALUE 20"), (b"BEGIN", b"OK"),
                                  (b"DEL score", b"DELETED 1")])
-        sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("HH", 1, 0))
+        linger_format = "HH" if sys.platform == "win32" else "ii"
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack(linger_format, 1, 0))
     with session() as (sock, replies):
         exchange(sock, replies, [(b"GET score", b"VALUE 20"), (b"COMMIT", b"ERROR NO_TRANSACTION")])
 

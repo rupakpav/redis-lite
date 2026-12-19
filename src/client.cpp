@@ -1,17 +1,16 @@
 #include "network.hpp"
 
+#ifdef _WIN32
 #include <windows.h>
 #include <fcntl.h>
 #include <io.h>
+#endif
 #include <cstdio>
 #include <iostream>
 #include <string>
 
-// Console input is UTF-16 on Windows. Redirected input already contains protocol bytes.
-bool readLine(bool console, std::string& line) {
-    if (!console) {
-        return static_cast<bool>(std::getline(std::cin, line));
-    }
+#ifdef _WIN32
+bool readConsoleLine(std::string& line) {
     std::wstring wide;
     if (!std::getline(std::wcin, wide)) {
         return false;
@@ -25,12 +24,18 @@ bool readLine(bool console, std::string& line) {
     }
     return true;
 }
+#endif
+
+bool readLine(std::string& line) {
+    return static_cast<bool>(std::getline(std::cin, line));
+}
 
 int runClient(SOCKET connection) {
     const auto address = serverAddress();
     if (connect(connection, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) == SOCKET_ERROR) {
         return socketError("connect 127.0.0.1:6379");
     }
+#ifdef _WIN32
     DWORD mode;
     const bool console = GetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), &mode) != 0;
     if (console) {
@@ -46,9 +51,17 @@ int runClient(SOCKET connection) {
     const HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
     const bool colors = interactive && GetConsoleMode(output, &outputMode)
         && SetConsoleMode(output, outputMode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+    const char* exitKeys = "Ctrl+Z then Enter";
+    const auto readInput = console ? readConsoleLine : readLine;
+#else
+    const bool interactive = isatty(STDIN_FILENO) && isatty(STDOUT_FILENO);
+    const bool colors = interactive;
+    const char* exitKeys = "Ctrl+D";
+    const auto readInput = readLine;
+#endif
     if (interactive) {
         std::cout << "Redis Lite | Connected to 127.0.0.1:6379\n"
-                     "Enter a command, or press Ctrl+Z then Enter to exit.\n";
+                     "Enter a command, or press " << exitKeys << " to exit.\n";
     }
     int result = 0;
     std::string line;
@@ -56,7 +69,7 @@ int runClient(SOCKET connection) {
         if (interactive) {
             std::cout << (colors ? "\x1b[36mredis> \x1b[0m" : "redis> ") << std::flush;
         }
-        if (!readLine(console, line)) {
+        if (!readInput(line)) {
             break;
         }
         line.push_back('\n');
@@ -89,27 +102,14 @@ int runClient(SOCKET connection) {
             break;
         }
     }
+#ifdef _WIN32
     if (consoleOutput) {
         SetConsoleOutputCP(previousCodePage);
     }
+#endif
     return result;
 }
 
 int main() {
-    WSADATA data{};
-    const int error = WSAStartup(MAKEWORD(2, 2), &data);
-    if (error != 0) {
-        std::cerr << "WSAStartup failed: " << error << '\n';
-        return 1;
-    }
-    const SOCKET connection = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-    int result;
-    if (connection == INVALID_SOCKET) {
-        result = socketError("socket");
-    } else {
-        result = runClient(connection);
-        closesocket(connection);
-    }
-    WSACleanup();
-    return result;
+    return runWithSocket(runClient);
 }

@@ -82,6 +82,11 @@ void testProtocol() {
     CHECK(protocol.parse("").error == "ERROR INVALID_ARGUMENTS");
     CHECK(protocol.parse("GET a\tb").error == "ERROR INVALID_ARGUMENTS");
     CHECK(protocol.parse(std::string("GET ") + char(0xff)).error == "ERROR INVALID_ARGUMENTS");
+    CHECK(protocol.parse(u8"SET ключ 値😀").operation == Operation::Set);
+    for (const char* invalid : {"\xc0\x80", "\xe0\x80\x80", "\xed\xa0\x80", "\xf0\x80\x80\x80",
+                                "\xf4\x90\x80\x80", "\xe2\x82", "\xc2x"}) {
+        CHECK(protocol.parse(std::string("GET ") + invalid).error == "ERROR INVALID_ARGUMENTS");
+    }
     CHECK(protocol.parse("get key").error == "ERROR UNKNOWN_COMMAND");
     CHECK(protocol.parse("GET " + std::string(64, 'k')).operation == Operation::Get);
     CHECK(protocol.parse("GET " + std::string(65, 'k')).error == "ERROR LIMIT_EXCEEDED");

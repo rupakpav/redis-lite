@@ -1,0 +1,25 @@
+name: Docker
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build, test and start Redis Lite
+        run: docker compose up --build -d
+      - name: Check two client sessions
+        run: |
+          printf 'SET score 10\nBEGIN\nSET score 20\nCOMMIT\n' | docker compose exec -T redis-lite ./client > actual.txt
+          printf 'GET score\n' | docker compose exec -T redis-lite ./client >> actual.txt
+          printf 'OK\nOK\nOK\nOK\nVALUE 20\n' | diff -u - actual.txt
+      - name: Stop Redis Lite
+        if: always()
+        run: docker compose down

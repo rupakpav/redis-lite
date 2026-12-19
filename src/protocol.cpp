@@ -1,18 +1,43 @@
 #include "protocol.hpp"
 
-#include <windows.h>
 #include <array>
+
+static bool validText(std::string_view line) {
+    std::size_t pos = 0;
+    while (pos < line.size()) {
+        const unsigned char first = line[pos++];
+        if (first < 32 || first == 127) {
+            return false;
+        }
+        if (first < 0x80) {
+            continue;
+        }
+        if (first < 0xc2 || first > 0xf4) {
+            return false;
+        }
+        const std::size_t extra = first < 0xe0 ? 1 : first < 0xf0 ? 2 : 3;
+        if (line.size() - pos < extra) {
+            return false;
+        }
+        // Exclude overlong sequences, UTF-16 surrogates and values above U+10FFFF.
+        const unsigned char second = line[pos];
+        if ((first == 0xe0 && second < 0xa0) || (first == 0xed && second >= 0xa0) ||
+            (first == 0xf0 && second < 0x90) || (first == 0xf4 && second >= 0x90)) {
+            return false;
+        }
+        for (std::size_t i = 0; i < extra; ++i) {
+            if ((line[pos++] & 0xc0) != 0x80) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
 
 Command Protocol::parse(std::string_view line) const {
     const Command invalid{Operation::Error, {}, {}, "ERROR INVALID_ARGUMENTS"};
-    if (line.empty() || MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, line.data(),
-                                            static_cast<int>(line.size()), nullptr, 0) == 0) {
+    if (!validText(line)) {
         return invalid;
-    }
-    for (const unsigned char ch : line) {
-        if (ch < 32 || ch == 127) {
-            return invalid;
-        }
     }
 
     std::array<std::string_view, 3> words{};

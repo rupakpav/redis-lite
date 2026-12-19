@@ -1,10 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 project(redis_lite LANGUAGES CXX)
 
-if(NOT WIN32)
-    message(FATAL_ERROR "Redis Lite requires Windows and Winsock 2.2")
-endif()
-
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -16,8 +12,10 @@ endif()
 
 add_executable(server src/server.cpp src/protocol.cpp src/store.cpp src/network.cpp)
 add_executable(client src/client.cpp src/network.cpp)
-target_link_libraries(server PRIVATE ws2_32)
-target_link_libraries(client PRIVATE ws2_32)
+if(WIN32)
+    target_link_libraries(server PRIVATE ws2_32)
+    target_link_libraries(client PRIVATE ws2_32)
+endif()
 
 include(CTest)
 if(BUILD_TESTING)

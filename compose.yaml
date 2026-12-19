@@ -1,0 +1,4 @@
+services:
+  redis-lite:
+    build: .
+    init: true

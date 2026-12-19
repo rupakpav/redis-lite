@@ -72,6 +72,13 @@ void Server::serve(SOCKET client) {
 }
 
 int Server::run(SOCKET listener) {
+#ifndef _WIN32
+    // Allow an immediate restart while old connections are in TIME_WAIT.
+    const int reuse = 1;
+    if (setsockopt(listener, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse)) == SOCKET_ERROR) {
+        return socketError("setsockopt");
+    }
+#endif
     const auto address = serverAddress();
     if (bind(listener, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) == SOCKET_ERROR) {
         return socketError("bind 127.0.0.1:6379");
@@ -92,20 +99,5 @@ int Server::run(SOCKET listener) {
 }
 
 int main() {
-    WSADATA data{};
-    const int error = WSAStartup(MAKEWORD(2, 2), &data);
-    if (error != 0) {
-        std::cerr << "WSAStartup failed: " << error << '\n';
-        return 1;
-    }
-    const SOCKET listener = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-    int result;
-    if (listener == INVALID_SOCKET) {
-        result = socketError("socket");
-    } else {
-        result = Server{}.run(listener);
-        closesocket(listener);
-    }
-    WSACleanup();
-    return result;
+    return runWithSocket([](SOCKET listener) { return Server{}.run(listener); });
 }
